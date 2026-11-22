@@ -784,6 +784,18 @@ function expandableRow(labelHtml, count, spendStr, detailHtml) {
     <div class="stats-row-detail hidden">${detailHtml}</div>`;
 }
 
+// Запись в history — снимок на момент покупки. Покупку можно исправить позже,
+// поэтому название, категорию, количество и цену берём из текущего списка.
+function purchaseEntries() {
+  const itemsById = new Map(items.map(item => [String(item.id), item]));
+  return Object.entries(historyData).map(([id, entry]) => {
+    const item = itemsById.get(id);
+    if (!item || !item.done) return entry;
+    const { name, category, qty, unit, price } = item;
+    return { ...entry, name, category, qty, unit, price };
+  });
+}
+
 function renderStats() {
   const now = Date.now();
   let fromTs, toTs = now;
@@ -799,7 +811,7 @@ function renderStats() {
     toTs   = new Date(dt).getTime() + 864e5 - 1;
   }
 
-  let entries = Object.values(historyData).filter(h =>
+  let entries = purchaseEntries().filter(h =>
     h.completedAt >= fromTs && h.completedAt <= toTs
   );
   if (!canSeeAll()) entries = entries.filter(h => h.addedBy === currentUserId);
